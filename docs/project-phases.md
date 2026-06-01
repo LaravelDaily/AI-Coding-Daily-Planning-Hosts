@@ -46,7 +46,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
 - File uploads use `spatie/laravel-medialibrary` and its `media` table.
 - New domain models created with `php artisan make:model -mf` (migration + factory); add seeders where useful.
 
-### Phase 1.0 — Environment & package setup ⬜
+### Phase 1.0 — Environment & package setup ✅
 - Switch the app DB connection to **MySQL** for local/production (`config/database.php`, `.env`); keep tests on the in-memory SQLite connection (`phpunit.xml`).
 - Install `laravel/cashier` (Stripe) and publish/run its migrations (adds `customer_columns` to `users`, plus `subscriptions` + `subscription_items` tables). Add the `Billable` trait to `User`.
 - Install `spatie/laravel-medialibrary` and publish/run its migration (`media` table).
@@ -54,7 +54,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - migrations run cleanly: `php artisan migrate:fresh` exits 0 (asserted via `artisan('migrate:fresh')->assertOk()` style, or a schema test asserting expected tables exist).
   - `Schema::hasTable('media')`, `Schema::hasTable('subscriptions')`, `Schema::hasColumn('users','stripe_id')` all true.
 
-### Phase 1.1 — `codes` table + Code model ⬜
+### Phase 1.1 — `codes` table + Code model ✅
 - Migration `codes`: `id`, `slug` (string, unique, public — used in `/g/{slug}`), `activation_code` (string, unique, secret), `property_id` (nullable FK → `properties`, nullOnDelete), `activated_at` (nullable timestamp), `timestamps`.
 - Model `Code`: `belongsTo(Property)`; helper scopes `unclaimed()` (whereNull `property_id`) and `claimed()`. Casts `activated_at` → datetime.
 - Factory: random unique `slug` + `activation_code`; states `unclaimed()` (default) and `claimed()` (attaches a property).
@@ -64,7 +64,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - `Code::unclaimed()` / `claimed()` scopes return the right rows.
   - `code->property` relationship resolves when claimed.
 
-### Phase 1.2 — `properties` table + Property model ⬜
+### Phase 1.2 — `properties` table + Property model ✅
 - Migration `properties`: `id`, `user_id` (FK → users, cascadeOnDelete), `name` (string), `address` (string nullable), `latitude` (decimal 10,7 nullable), `longitude` (decimal 10,7 nullable), `wifi_ssid` (string nullable), `wifi_password` (string nullable), `checkin_time` (string nullable), `checkout_time` (string nullable), `emergency_contact` (string nullable), `status` (string, default `active`, `// possible values: active, suspended`), `on_free_tier` (boolean, default true), `total_scans` (unsignedBigInteger, default 0), `last_scanned_at` (nullable timestamp), `timestamps`, `softDeletes`.
   - Translatable long-text (house_rules, check-in instructions, local tips, description) live in `property_translations`, **not** here.
 - Model `Property`: `belongsTo(User)`; `hasOne(Code)`; `hasMany(PropertyTranslation)`; `hasMany(PointOfInterest)`; `InteractsWithMedia` (Spatie). Casts `last_scanned_at` → datetime, `on_free_tier` → bool. Scope `active()`. Accessor for `slug` via its code.
@@ -74,7 +74,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - soft delete works (`property->delete()` keeps the row, `trashed()` true).
   - defaults: new property `status === 'active'`, `on_free_tier === true`, `total_scans === 0`.
 
-### Phase 1.3 — `property_translations` table + model ⬜
+### Phase 1.3 — `property_translations` table + model ✅
 - Migration `property_translations`: `id`, `property_id` (FK → properties, cascadeOnDelete), `locale` (string, `// possible values: en, es, de, fr, it, ru, uk`), `house_rules` (text nullable), `checkin_instructions` (text nullable), `local_tips` (text nullable), `description` (text nullable), `manually_edited_at` (nullable timestamp), `source_stale` (boolean, default false), `timestamps`. Unique index `(property_id, locale)`.
 - Model `PropertyTranslation`: `belongsTo(Property)`; casts `manually_edited_at` → datetime, `source_stale` → bool. Scope `forLocale($locale)`.
 - Factory: belongs to property; default `locale = 'en'`; states for each non-English locale.
@@ -83,7 +83,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - defaults: `source_stale === false`, `manually_edited_at === null`.
   - relationship back to property resolves.
 
-### Phase 1.4 — `points_of_interest` table + model ⬜
+### Phase 1.4 — `points_of_interest` table + model ✅
 - Migration `points_of_interest`: `id`, `property_id` (FK → properties, cascadeOnDelete), `category` (string, `// possible values: restaurant, transport, shop, pharmacy, other`), `name` (string), `address` (string nullable), `latitude` (decimal 10,7 nullable), `longitude` (decimal 10,7 nullable), `sort_order` (unsignedInteger, default 0), `timestamps`.
 - Model `PointOfInterest`: `belongsTo(Property)`; `hasMany(PoiTranslation)`. Default ordering by `sort_order`.
 - Factory: belongs to property; random `category` from the allowed set; fake name/coords.
@@ -91,7 +91,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - POI belongs to a property and has `translations`.
   - ordering scope returns POIs by `sort_order` ascending.
 
-### Phase 1.5 — `poi_translations` table + model ⬜
+### Phase 1.5 — `poi_translations` table + model ✅
 - Migration `poi_translations`: `id`, `point_of_interest_id` (FK → points_of_interest, cascadeOnDelete), `locale` (string), `note` (text nullable), `manually_edited_at` (nullable timestamp), `source_stale` (boolean, default false), `timestamps`. Unique `(point_of_interest_id, locale)`.
 - Model `PoiTranslation`: `belongsTo(PointOfInterest)`.
 - Factory: belongs to a POI; default `locale = 'en'`.
@@ -99,7 +99,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - unique `(point_of_interest_id, locale)` enforced.
   - relationship to POI resolves.
 
-### Phase 1.6 — `ai_usage_counters` table + model ⬜
+### Phase 1.6 — `ai_usage_counters` table + model ✅
 - Migration `ai_usage_counters`: `id`, `user_id` (FK → users, cascadeOnDelete), `period` (string, `YYYY-MM`), `assist_count` (unsignedInteger default 0), `translation_count` (unsignedInteger default 0), `timestamps`. Unique `(user_id, period)`.
 - Model `AiUsageCounter`: `belongsTo(User)`; helper `forCurrentPeriod(User)` (firstOrCreate for `now()->format('Y-m')`).
 - Factory + state for "near limit".
@@ -107,7 +107,7 @@ These exist and their tests pass — **do not rebuild**, only extend where noted
   - `forCurrentPeriod` creates a row for the current `YYYY-MM` and returns the same row on second call (no duplicate).
   - unique `(user_id, period)` enforced.
 
-### Phase 1.7 — User relationships + seeders ⬜
+### Phase 1.7 — User relationships + seeders ✅
 - Extend `User` model with `hasMany(Property)`, `hasMany(AiUsageCounter)` and the `Billable` trait (from 1.0).
 - `DatabaseSeeder`: create a demo host with 1 active free property (with an `en` translation, a couple of POIs, and seeded scan count) plus a small pool of unclaimed `codes`, for local/dev and guest-page demos.
 - **Tests:** `tests/Feature/Database/UserRelationshipsTest.php`
